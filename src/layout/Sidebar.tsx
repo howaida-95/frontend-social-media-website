@@ -52,10 +52,10 @@ const Sidebar = ({ mobileOpen = false, onClose }: SidebarProps) => {
 
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 flex w-sidebar shrink-0 flex-col
+           fixed inset-y-0 left-0 z-50 flex h-dvh w-sidebar shrink-0 flex-col
           bg-(--color-surface) border-r border-(--color-border)
           transition-transform duration-200 ease-in-out
-          lg:static lg:translate-x-0
+          lg:sticky lg:top-0 lg:translate-x-0
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >

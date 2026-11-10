@@ -713,3 +713,53 @@ The one sentence I want you to remember
 Testing is not mainly about tools; it's about defining expected behavior, creating controlled scenarios, performing an action, and verifying the result.
 
 Once this mental model is clear, Vitest, RTL, MSW, fixtures, mocks, and Playwright become much easier to understand rather than things you have to memorize.
+============================================================
+## hooks testing ## 
+A practical way to think about a hook
+Treat a hook as a small input → state/behavior → output unit:
+
+Identify its inputs and dependencies.
+For useFeed, those are the authenticated user and feedService.
+
+Define the observable contract.
+The hook returns posts, loading/error state, whether more pages exist, and a loadMore action. Tests should focus on those results—not on React Query’s internal implementation.
+
+Write down the important transitions.
+For this hook:
+
+Auth is still loading → don’t request the feed yet.
+Authenticated user is available → request the first page.
+A page has a cursor and hasMore → allow loading the next page.
+Another page succeeds → append posts in backend order.
+A later page fails → keep already loaded posts and allow retry.
+No more pages → don’t request another one.
+Choose the smallest useful test setup.
+Wrap renderHook with the providers the hook requires: 
+QueryClientProvider for React Query and AuthContext.Provider for authentication. 
+Mock the service boundary, not useInfiniteQuery or the hook itself.
+
+Test behaviors, including failures.
+Assert returned state and service calls. 
+For pagination, verify the opaque cursor is passed back exactly as received. 
+For async state, use waitFor; use act when triggering an update such as loadMore.
+
+How that maps to useFeed
+In useFeed.ts:
+===============
+- feedQueryKey(userId) scopes cached data to the current user.
+- enabled waits for auth restoration and requires a user.
+- initialPageParam starts without a cursor.
+- getNextPageParam continues only when hasMore is true and there’s a non-null cursor.
+The posts calculation flattens pages and removes duplicate IDs.
+loadMore guards against calls when there’s no next page, a request is in flight, or another load-more call is already pending.
+The tests in useFeed.test.tsx already exercise two high-value cases: 
+successful pagination with a duplicate post, and a failed later-page request that preserves earlier posts.
+
+A reusable checklist for testing any hook
+What are its public inputs and outputs?
+What dependencies need a controlled test boundary?
+What should happen before data arrives, on success, and on failure?
+Which transitions or edge cases could cause regressions?
+Can the test assert user-visible/consumer-visible behavior instead of implementation details?
+Are asynchronous updates awaited, and is shared state isolated between tests?
+For useFeed, useful follow-up cases would be auth still loading, no authenticated user, and no next page. Those verify the request is gated correctly and that exhausted feeds do not make unnecessary calls.

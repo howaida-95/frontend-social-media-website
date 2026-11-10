@@ -25,7 +25,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   server.resetHandlers();
-  localStorage.clear();
+  globalThis.localStorage?.clear();
 });
 
 // After all tests are run, close the server because we don't want to leave the server running after all tests are run
