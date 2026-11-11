@@ -86,6 +86,9 @@ export function usePostLike() {
         });
       }
     },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
   });
 
   return {

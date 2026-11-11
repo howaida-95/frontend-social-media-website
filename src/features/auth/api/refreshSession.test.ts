@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { refreshSession } from '@/features/auth/api/refreshSession';
 import { AUTH_ENDPOINTS } from '@/features/auth/api/auth.endpoints';
@@ -9,7 +9,22 @@ import { slowRefreshHandler } from '@/__tests__/mocks/handlers';
 
 describe('refreshSession', () => {
   beforeEach(() => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      clear: () => values.clear(),
+      getItem: (key: string) => values.get(key) ?? null,
+      key: (index: number) => [...values.keys()][index] ?? null,
+      get length() {
+        return values.size;
+      },
+      removeItem: (key: string) => values.delete(key),
+      setItem: (key: string, value: string) => values.set(key, String(value)),
+    });
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('posts refresh-token and returns user + expiry', async () => {

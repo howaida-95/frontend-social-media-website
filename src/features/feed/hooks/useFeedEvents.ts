@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { feedEndpoints } from '@/features/feed/api/feed.endpoints';
-import type { ConnectionStatus } from '@/features/feed/types/feed-event.types';
+import { feedQueryKey } from '@/features/feed/hooks/useFeed';
+import type { ConnectionStatus } from '@/features/feed/types/feed.types';
 /*
 useFeedEvents(), is responsible for listening to real-time feed events from the backend using Server-Sent Events (SSE)
 
@@ -61,7 +62,7 @@ export function useFeedEvents() {
       `${baseUrl.replace(/\/$/, '')}${feedEndpoints.FEED_EVENTS}`; // replace To remove a trailing slash and avoid URLs like:
 
     // Create the React Query key => uses query keys to identify cached data.
-    const feedKey = ['feed', userId] as const;
+    const feedKey = feedQueryKey(userId);
     // Initialize variables
     // 1. debounceTimer: Stores the timeout ID so that the previous timeout can be cancelled.
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;

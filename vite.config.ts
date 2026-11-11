@@ -30,8 +30,7 @@ export default defineConfig({
     environment: 'happy-dom',
     setupFiles: ['./src/__tests__/setup.ts'],
     css: false,
-    // Unit/component tests live in a mirrored tree under src/__tests__/
-    include: ['src/__tests__/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['node_modules', 'e2e', 'dist'],
     // VITE_API_URL comes from `.env` (same as the app)
   },
