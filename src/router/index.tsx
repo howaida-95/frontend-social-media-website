@@ -10,11 +10,11 @@ const SignUp = lazy(() => import('@/pages/auth/Signup'));
 const ForgotPassword = lazy(() => import('@/pages/auth/ForgetPassword'));
 const ResetPassword = lazy(() => import('@/pages/auth/ResetPassword'));
 const Feed = lazy(() => import('@/pages/Feed'));
-const Messages = lazy(() => import('@/pages/Messages'));
-const ChatBox = lazy(() => import('@/pages/ChatBox'));
-const Connections = lazy(() => import('@/pages/Connections'));
-const Discover = lazy(() => import('@/pages/Discover'));
-const Profile = lazy(() => import('@/pages/Profile'));
+const Messages = lazy(() => import('@/pages/messages/Messages'));
+const ChatBox = lazy(() => import('@/pages/messages/ChatBox'));
+const Connections = lazy(() => import('@/pages/connections/Connections'));
+const Discover = lazy(() => import('@/pages/discover/Discover'));
+const Profile = lazy(() => import('@/pages/profile/Profile'));
 const CreatePost = lazy(() => import('@/pages/CreatePost'));
 
 /*
