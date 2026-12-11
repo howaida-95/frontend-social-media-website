@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Frontend and backend implementation plan for Pingup direct messaging.">
+    <title>Messaging Module — Implementation Plan | Pingup</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #182033;
+        --muted: #647087;
+        --line: #e4e9f2;
+        --surface: #fff;
+        --canvas: #f5f7fb;
+        --accent: #6248f5;
+        --accent-soft: #eeefff;
+        --green: #14805e;
+        --green-soft: #e9f7f1;
+        --amber: #99620b;
+        --amber-soft: #fff5dc;
+        --code: #f2f4f9;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--canvas);
+        line-height: 1.6;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      a { color: var(--accent); }
+      code, pre { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
+      code { padding: .12rem .35rem; border-radius: .35rem; background: var(--code); font-size: .9em; }
+
+      .hero {
+        padding: 3.5rem max(1.25rem, calc((100% - 1080px) / 2));
+        color: #fff;
+        background: radial-gradient(ellipse at 85% 0, #9e7bff 0, transparent 38%), linear-gradient(120deg, #302079, #644af4 68%, #8a45ef);
+      }
+      .eyebrow { margin: 0 0 .75rem; color: #ded8ff; font-size: .76rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { max-width: 760px; margin: 0; font-size: clamp(2.2rem, 6vw, 3.7rem); line-height: 1.08; letter-spacing: -.045em; }
+      .hero p { max-width: 680px; margin: 1rem 0 0; color: #eeeaff; font-size: 1.05rem; }
+      .hero-meta { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.5rem; }
+      .chip { display: inline-flex; align-items: center; border: 1px solid #ffffff4d; border-radius: 999px; padding: .28rem .7rem; color: #fff; font-size: .78rem; font-weight: 650; }
+
+      main { width: min(1080px, calc(100% - 2rem)); margin: 2rem auto 4rem; }
+      .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+      .summary-card, section { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 5px 20px #1a2a4610; }
+      .summary-card { padding: 1.1rem 1.2rem; }
+      .summary-card strong { display: block; margin-bottom: .2rem; font-size: 1.08rem; }
+      .summary-card span { color: var(--muted); font-size: .9rem; }
+      section { margin-top: 1rem; padding: clamp(1.15rem, 3vw, 2rem); }
+      h2 { margin: 0 0 1rem; font-size: 1.45rem; line-height: 1.25; letter-spacing: -.025em; }
+      h3 { margin: 1.35rem 0 .5rem; font-size: 1.05rem; }
+      p { margin: .55rem 0; }
+      .muted { color: var(--muted); }
+      .callout { margin: 1rem 0; border-left: 4px solid var(--accent); border-radius: 8px; padding: .8rem 1rem; background: var(--accent-soft); }
+      .callout.success { border-color: var(--green); background: var(--green-soft); }
+      .callout.warning { border-color: #e7ae37; background: var(--amber-soft); }
+
+      .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .screen-card { min-width: 0; border: 1px solid var(--line); border-radius: 13px; padding: 1rem; background: #fbfcff; }
+      .screen-card h3 { margin: 0 0 .45rem; }
+      ul, ol { margin: .5rem 0; padding-left: 1.25rem; }
+      li { margin: .32rem 0; }
+      .tag { display: inline-block; margin: .15rem .25rem .15rem 0; border-radius: 6px; padding: .12rem .45rem; background: var(--accent-soft); color: #4a38c1; font-size: .76rem; font-weight: 700; }
+
+      .table-wrap { overflow-x: auto; margin: .8rem 0; }
+      table { width: 100%; border-collapse: collapse; font-size: .91rem; }
+      th, td { min-width: 120px; border-bottom: 1px solid var(--line); padding: .7rem .65rem; text-align: left; vertical-align: top; }
+      th { color: #39445b; background: #f8f9fc; font-size: .79rem; letter-spacing: .04em; text-transform: uppercase; }
+      tr:last-child td { border-bottom: 0; }
+
+      .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin: 1rem 0; }
+      .step { position: relative; border: 1px solid var(--line); border-radius: 11px; padding: .85rem; background: #fbfcff; }
+      .step b { display: block; margin-bottom: .25rem; color: var(--accent); font-size: .78rem; }
+      .step span { color: var(--muted); font-size: .87rem; }
+      .endpoint { margin: .45rem 0; border: 1px solid var(--line); border-radius: 9px; padding: .7rem .8rem; background: #fbfcff; }
+      .method { display: inline-block; min-width: 3.4rem; color: var(--green); font-family: monospace; font-size: .82rem; font-weight: 800; }
+      .endpoint p { margin: .25rem 0 0; color: var(--muted); font-size: .87rem; }
+
+      .phase { display: grid; grid-template-columns: 2.2rem 1fr; gap: .8rem; margin: 1rem 0; }
+      .phase-number { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; }
+      .phase h3 { margin: 0 0 .2rem; }
+      .phase p { margin: .2rem 0; color: var(--muted); }
+      .checklist { list-style: none; padding: 0; }
+      .checklist li { position: relative; padding-left: 1.55rem; }
+      .checklist li::before { position: absolute; left: 0; color: var(--green); content: "✓"; font-weight: 800; }
+      footer { padding: 1.5rem; color: var(--muted); text-align: center; font-size: .83rem; }
+
+      @media (max-width: 720px) {
+        .hero { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+        .summary-grid, .two-col { grid-template-columns: 1fr; }
+        .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        main { width: min(100% - 1rem, 1080px); margin-top: .75rem; }
+        section { border-radius: 12px; }
+      }
+      @media (max-width: 420px) {
+        .flow { grid-template-columns: 1fr; }
+        th, td { min-width: 105px; padding: .55rem .45rem; }
+      }
+      @media print {
+        :root { background: #fff; }
+        .hero { padding: 1.5rem; background: #5140ba !important; print-color-adjust: exact; }
+        main { width: 100%; margin: 1rem auto; }
+        section, .summary-card { break-inside: avoid; box-shadow: none; }
+        a { color: inherit; text-decoration: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <p class="eyebrow">Pingup · Product & engineering plan</p>
+      <h1>Direct messaging</h1>
+      <p>A practical frontend-and-backend plan for the two reference screens: a discoverable conversation list and a focused one-to-one chat with text and image messages.</p>
+      <div class="hero-meta" aria-label="Plan scope">
+        <span class="chip">MVP: one-to-one DMs</span>
+        <span class="chip">REST + real-time delivery</span>
+        <span class="chip">Responsive web</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="summary-grid" aria-label="Current project status">
+        <div class="summary-card">
+          <strong>Backend messaging is implemented</strong>
+          <span>Authenticated REST API, cursor paging, image attachment validation, and Socket.IO events.</span>
+        </div>
+        <div class="summary-card">
+          <strong>Inbox and chat UI are implemented</strong>
+          <span><code>/messages</code> and <code>/chat/:id</code> support text and image messages, read state, and pagination.</span>
+        </div>
+        <div class="summary-card">
+          <strong>Focused checks pass</strong>
+          <span>Messaging page tests, frontend TypeScript, backend TypeScript, and targeted lint pass; broader accessibility and end-to-end checks remain.</span>
+        </div>
+      </div>
+
+      <section id="target">
+        <h2>1. Target experience</h2>
+        <p>Match the supplied Pingup references while retaining the existing app shell: fixed left navigation, violet active state, light neutral canvas, white cards, rounded controls, and the current-user footer.</p>
+        <div class="two-col">
+          <article class="screen-card">
+            <h3>Conversation list · <code>/messages</code></h3>
+            <ul>
+              <li>Page heading and short supporting line.</li>
+              <li>One card per conversation: avatar, display name, <code>@username</code>, short bio or latest-message preview, and last activity.</li>
+              <li>Primary chat action opens the conversation; secondary profile action opens that user's profile.</li>
+              <li>Show unread count / unread emphasis and an empty state with a way to find people.</li>
+              <li>Cards stack vertically on narrow screens; keep text readable and action buttons reachable.</li>
+            </ul>
+          </article>
+          <article class="screen-card">
+            <h3>Chat · <code>/chat/:id</code></h3>
+            <ul>
+              <li>Header with back-to-messages on mobile, avatar, display name, and handle.</li>
+              <li>Scrollable history: own messages aligned right, other person's left; preserve image aspect ratio and show timestamps.</li>
+              <li>Bottom composer with text entry, image attachment, and send action; disable send while empty or pending.</li>
+              <li>Optimistic send with pending/error state; retry or keep failed text available.</li>
+              <li>On mobile, use a full-height chat view with a sticky header and composer.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="callout success"><strong>Out of scope for the first release:</strong> group chats, message edits/deletes, reactions, typing indicators, voice/video calls, and end-to-end encryption. The backend does provide unread counts and read-through events.</div>
+      </section>
+
+      <section id="baseline">
+        <h2>2. Repository baseline and implementation implications</h2>
+        <ul>
+          <li><code>backend/src/modules/messages/</code> now provides message validation, service, controller, authenticated routes, and Socket.IO delivery.</li>
+          <li><code>messages</code> already stores sender, receiver, optional text, optional image/upload reference, <code>is_read</code>, and timestamps. Its model rejects messages with no content.</li>
+          <li>The migration already creates sender/receiver and receiver/read indexes; add a migration only for a demonstrably needed query/index or schema change.</li>
+          <li>Image upload endpoint accepts <code>purpose: "message"</code>. The message service verifies upload ownership and purpose before attachment.</li>
+          <li>Express mounts authenticated <code>/api/v1/messages</code> routes with Zod validation, cookie-based auth, Sequelize, and shared error responses.</li>
+          <li>The frontend already has protected messages/chat routes, Axios with credentials, React Query, and Tailwind utility styling. Reuse these rather than introducing parallel infrastructure.</li>
+          <li>Socket.IO is attached to the HTTP server, authenticates the existing httpOnly access cookie, and only joins the authenticated user's room. The frontend client invalidates inbox and thread queries on message/read events.</li>
+        </ul>
+        <div class="callout success"><strong>MVP messaging policy:</strong> any active user can message another active user, except themselves. Connection-only messaging is not enforced by the current API.</div>
+      </section>
+
+      <section id="architecture">
+        <h2>3. Request and event flow</h2>
+        <div class="flow" aria-label="Message send flow">
+          <div class="step"><b>1 · Compose</b><span>Validate text or select an image; upload through the existing message-purpose endpoint.</span></div>
+          <div class="step"><b>2 · Authorize</b><span>Authenticate sender; validate recipient, content, and attachment ownership server-side.</span></div>
+          <div class="step"><b>3 · Persist</b><span>Save message in MySQL first; database record remains the source of truth.</span></div>
+          <div class="step"><b>4 · Deliver</b><span>Return the persisted message and emit an event to the recipient's authorized session.</span></div>
+        </div>
+        <p><strong>Realtime:</strong> the backend now keeps REST as the durable read/write API and emits <code>message:new</code> and <code>message:read</code> events after persistence. Socket connections authenticate through the existing httpOnly access cookie and join only the server-assigned user room—client-supplied user IDs are not trusted. Add <code>socket.io-client</code> in the frontend phase and re-fetch through REST after reconnect to recover missed events.</p>
+        <p class="muted">The current Socket.IO server uses its in-memory adapter; multi-instance delivery requires a shared Socket.IO adapter/broker. Do not make an in-memory event map the durable message store.</p>
+      </section>
+
+      <section id="api">
+        <h2>4. Proposed API contract</h2>
+        <p>All endpoints require <code>authenticate</code>, use the established <code>/api/v1</code> prefix, and return a consistent success envelope. IDs are user IDs for one-to-one conversations; clients never choose the sender ID.</p>
+        <div class="endpoint"><span class="method">GET</span><code>/messages/conversations?limit=20&amp;cursor=…</code><p>Inbox ordered by latest message. Return peer's safe profile fields, latest-message preview, timestamp, unread count, and pagination cursor.</p></div>
+        <div class="endpoint"><span class="method">GET</span><code>/messages/:userId?limit=30&amp;cursor=…</code><p>Fetch one conversation in stable chronological display order using cursor pagination (newest page first from API, reversed for display if needed).</p></div>
+        <div class="endpoint"><span class="method">POST</span><code>/messages/:userId</code><p>Body: <code>{ "text": "optional", "uploadId": 123 }</code>. Require non-empty text or a valid sender-owned message upload; return the saved message and safe sender/attachment fields.</p></div>
+        <div class="endpoint"><span class="method">POST</span><code>/messages/:userId/read</code><p>Mark only unread messages received by the authenticated user from this peer as read. Return the updated unread count.</p></div>
+        <div class="callout"><strong>Shared message shape:</strong> <code>{ id, senderId, receiverId, text, imageUrl, uploadId, isRead, createdAt, sender: { id, username, firstName, lastName, avatar } | null }</code>. Image URLs are derived from persisted uploads. Do not expose email, auth fields, or arbitrary upload metadata.</div>
+        <h3>Validation and query behavior</h3>
+        <ul>
+          <li>Reject malformed IDs/cursors, self-messaging, inactive/missing recipients, empty content, oversized text, and invalid image uploads with clear 4xx responses.</li>
+          <li>Use cursor pagination based on <code>createdAt + id</code> to prevent duplicates/skips as new messages arrive. Cap page sizes.</li>
+          <li>Conversation authorization must be participant-scoped: requester is sender or receiver for every returned/updated row.</li>
+          <li>Build inbox previews from each peer pair's most recent message and compute unread count only for messages addressed to the requester.</li>
+          <li>Use deterministic ordering and inspect query plans before adding indexes; a composite participant/time index may be needed for scalable history.</li>
+          <li>Use a transaction for message persistence and attachment association where required; emit realtime events only after commit.</li>
+        </ul>
+      </section>
+
+      <section id="frontend">
+        <h2>5. Frontend implementation plan</h2>
+        <div class="two-col">
+          <article class="screen-card">
+            <h3>Feature structure</h3>
+            <p>Implement a feature boundary under <code>frontend/src/features/messages/</code> for API functions, typed message/conversation models, query keys, hooks, and reusable list/chat components. Keep the existing route pages as composition points.</p>
+            <ul>
+              <li>Queries: conversation list, paginated history, and recipient/profile data.</li>
+              <li>Mutations: send text/image and mark conversation read.</li>
+              <li>Invalidate/update the conversation preview and unread count after send or incoming event.</li>
+              <li>Reuse existing auth user, Axios, avatar/profile conventions, and Tailwind tokens.</li>
+            </ul>
+          </article>
+          <article class="screen-card">
+            <h3>Interaction details</h3>
+            <ul>
+              <li>Preserve scroll position when fetching older history; scroll to newest on first open or when sending.</li>
+              <li>Use semantic buttons and labels, keyboard-send with Enter and newline with Shift+Enter, and visible focus states.</li>
+              <li>Announce new messages accessibly without moving focus; format times locally and provide a full date on hover/focus.</li>
+              <li>Handle loading, empty, offline/reconnecting, upload progress, failed send, and unavailable-user states.</li>
+              <li>Prevent duplicate sends on repeated clicks and guard async updates when navigating between conversations.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="backend">
+        <h2>6. Backend implementation plan</h2>
+        <ol>
+          <li>Define request/response and cursor types; add Zod schemas for params, query, and send body.</li>
+          <li>Implement message service queries with recipient/participant scoping, stable pagination, latest-message conversation grouping, and unread counts.</li>
+          <li>Implement controller handlers with the project's <code>AppError</code> and authenticated user conventions.</li>
+          <li><strong>Done:</strong> protected message routes are mounted in <code>app.ts</code> with validation and auth middleware on every route.</li>
+          <li>Validate upload ownership, purpose, and attachment state before linking it to a message; derive the image URL from the persisted upload.</li>
+          <li><strong>Done:</strong> Socket.IO is attached to the HTTP server, verifies the access cookie, and assigns user rooms from the authenticated identity.</li>
+          <li><strong>Done:</strong> publish new-message/read events only after successful DB writes and only to the involved users' rooms.</li>
+          <li>Add any justified migration and index after checking existing schema and query plan; do not duplicate the existing messages table migration.</li>
+        </ol>
+        <p><strong>Suggested event contract:</strong> <code>message:new</code> carries the persisted, safe message shape to the recipient and other sender sessions; <code>message:read</code> carries conversation peer ID and read-through timestamp/message ID. Events are hints—clients reconcile state through REST.</p>
+      </section>
+
+      <section id="rollout">
+        <h2>7. Delivery phases</h2>
+        <div class="phase">
+          <div class="phase-number">1</div>
+          <div><h3>API and persistence · backend done</h3><p>Types, validation, service, controller, protected routes, cursor pagination, upload ownership checks, and read state are implemented. Add automated API tests when backend test infrastructure is introduced.</p></div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">2</div>
+          <div><h3>Responsive REST UI · implemented</h3><p>The inbox and chat pages provide loading/error/empty states, text send, message history, unread state, and navigation from the existing sidebar.</p></div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">3</div>
+          <div><h3>Image messages · implemented</h3><p>Image selection shows a preview, uploads with purpose <code>message</code>, and sends the returned upload ID; failures are surfaced in the composer.</p></div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">4</div>
+          <div><h3>Realtime and polish · in progress</h3><p>Cookie-authenticated Socket.IO delivery and frontend cache reconciliation are implemented. Accessibility review, broader responsive checks, and end-to-end coverage remain.</p></div>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2>8. Definition of done and test checklist</h2>
+        <div class="two-col">
+          <article class="screen-card">
+            <h3>Backend</h3>
+            <ul class="checklist">
+              <li>Unauthenticated requests are rejected.</li>
+              <li>Only the two conversation participants can read or mark messages read.</li>
+              <li>Sender identity is always taken from auth; self-send and invalid recipient are rejected.</li>
+              <li>Empty, oversized, malformed, and unauthorized attachment payloads are rejected.</li>
+              <li>Cursor paging is stable, bounded, and returns no duplicate messages.</li>
+              <li>Unread counts are scoped to messages received by the current user.</li>
+              <li>Events are emitted only after persistence and only to authorized participants.</li>
+            </ul>
+          </article>
+          <article class="screen-card">
+            <h3>Frontend</h3>
+            <ul class="checklist">
+              <li>Inbox and chat match the reference layout on desktop and remain usable on mobile.</li>
+              <li>Text and image messages display on the correct side with safe timestamps.</li>
+              <li>Send, upload, read, loading, empty, failure, and reconnect states are visible and testable.</li>
+              <li>Older-page loading preserves scroll; new messages update the thread and inbox preview.</li>
+              <li>Keyboard and screen-reader labels are present for all composer and message actions.</li>
+              <li>React component/hook tests cover API states; Playwright covers inbox-to-chat-to-send flow.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="files">
+        <h2>9. Implementation files</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Area</th><th>Likely files</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>Frontend pages</td><td><code>src/pages/Messages.tsx</code>, <code>src/pages/ChatBox.tsx</code></td><td>Compose the inbox and conversation screens in the existing protected routes.</td></tr>
+              <tr><td>Frontend feature</td><td><code>src/features/messages/…</code></td><td>API client, typed models, query hooks, components, and tests.</td></tr>
+              <tr><td>Backend module</td><td><code>src/modules/messages/message.{types,validation,repository,service,controller,routes}.ts</code></td><td>Contract, validation, database access in the repository, business rules in the service, request handlers, and route definitions.</td></tr>
+              <tr><td>Backend wiring · done</td><td><code>src/app.ts</code>, <code>src/server.ts</code></td><td>Message routes are mounted and Socket.IO is attached to the HTTP server.</td></tr>
+              <tr><td>Database</td><td><code>src/database/migrations/</code>, <code>src/database/models.ts</code></td><td>Only necessary schema/index changes and model associations.</td></tr>
+              <tr><td>Verification</td><td>Frontend feature tests, backend message tests, and <code>frontend/e2e/</code></td><td>Unit/API behavior and one user-visible messaging journey.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Backend and frontend messaging foundations are implemented; accessibility review and end-to-end verification remain.</p>
+      </section>
+    </main>
+    <footer>Pingup · Messaging module plan · responsive HTML document · printable from the browser</footer>
+  </body>
+</html>
