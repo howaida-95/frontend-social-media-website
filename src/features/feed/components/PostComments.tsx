@@ -76,6 +76,7 @@ function CommentItem({ comment, postId }: CommentItemProps) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: ['feed'] }),
+        queryClient.invalidateQueries({ queryKey: ['profile-posts'] }),
       ]);
     },
   });
@@ -390,6 +391,7 @@ function PostComments({ postId }: { postId: number }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: ['feed'] }),
+        queryClient.invalidateQueries({ queryKey: ['profile-posts'] }),
       ]);
     },
   });

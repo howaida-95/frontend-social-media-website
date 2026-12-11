@@ -88,6 +88,7 @@ export function usePostLike() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
     },
   });
 

@@ -179,6 +179,10 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [clearSession]);
 
+  const updateUser = useCallback((updatedUser: User) => {
+    setUser(updatedUser);
+  }, []);
+
   const startGoogleLogin = useCallback(() => {
     window.location.assign(authService.getGoogleAuthUrl());
   }, []);
@@ -190,11 +194,21 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       isLoading,
       login,
       register,
+      updateUser,
       logout,
       startGoogleLogin,
       clearSession,
     }),
-    [user, isLoading, login, register, logout, startGoogleLogin, clearSession],
+    [
+      user,
+      isLoading,
+      login,
+      register,
+      updateUser,
+      logout,
+      startGoogleLogin,
+      clearSession,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

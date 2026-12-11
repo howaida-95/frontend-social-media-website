@@ -8,7 +8,10 @@ export interface User {
   provider: 'google' | 'local' | null;
   googleId: string | null;
   avatar: string | null;
+  coverPhoto: string | null;
   bio: string | null;
+  location: string | null;
+  isPrivate: boolean;
   role: 'user' | 'admin';
   isActive: boolean;
   createdAt: string;
@@ -74,6 +77,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
+  updateUser: (user: User) => void;
   logout: () => Promise<void>;
   startGoogleLogin: () => void;
   clearSession: () => void;

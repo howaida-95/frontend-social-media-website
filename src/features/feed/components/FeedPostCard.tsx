@@ -80,7 +80,10 @@ function FeedPostCard({ post }: { post: FeedPost }) {
             : feed,
       );
       setIsEditing(false);
-      await queryClient.invalidateQueries({ queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['profile-posts'] }),
+      ]);
     },
   });
   const deletePost = useMutation({
@@ -102,6 +105,8 @@ function FeedPostCard({ post }: { post: FeedPost }) {
       setIsDeleted(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['feed'] }),
+        queryClient.invalidateQueries({ queryKey: ['profile-posts'] }),
+        queryClient.invalidateQueries({ queryKey: ['profile', post.user.id] }),
         queryClient.invalidateQueries({
           queryKey: ['post-comments', post.id],
         }),
