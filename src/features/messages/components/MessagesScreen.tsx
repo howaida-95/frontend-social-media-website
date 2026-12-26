@@ -11,11 +11,13 @@ import {
 } from "@/features/messages/hooks/useMessages";
 import type { Conversation } from "@/features/messages/types/message.types";
 
+// This function determines what name should appear in the conversation list.
 function getDisplayName(conversation: Conversation) {
   const { peer } = conversation;
   return `${peer.firstName} ${peer.lastName}`.trim() || peer.username;
 }
 
+// This function decides what text should appear below the user's name.
 function getLatestPreview(conversation: Conversation) {
   const { latestMessage } = conversation;
   if (latestMessage.text) {
@@ -27,12 +29,41 @@ function getLatestPreview(conversation: Conversation) {
 }
 
 function MessagesScreen() {
+  //  Get the authenticated user
   const { user, isLoading: isAuthLoading } = useAuth();
+  // Get navigation functionality
   const navigate = useNavigate();
+  /*
+  useConversations fetches conversation data and manages:
+  Loading states.
+  Error states.
+  Cached data.
+  Pagination.
+  Refetching.
+  */
   const query = useConversations(user?.id ?? null);
+  /*
+  Initialize real-time events (establishes a socket connection.)
+  Important: You don't need to manually call useMessageEvents() again when a message arrives.
+  The hook is already listening.
+  Also, because you're not using its returned isConnected value, you're using it here for its side effects.
+  Because the hook performs an action beyond returning data.
+  It:
+
+Creates a Socket.IO connection.
+Registers event listeners.
+Listens for incoming messages.
+Invalidates TanStack Query caches.
+Cleans up the connection when necessary.
+These actions are called side effects.
+=> A side effect means your code does something outside simply calculating and returning a value.
+  */
   useMessageEvents();
+  // Flatten the paginated conversations
   const conversations = flattenConversationPages(query.data?.pages);
 
+
+  // This function opens the chat with a particular user.
   const openConversation = (conversation: Conversation) => {
     navigate(ROUTES.CHAT.replace(":id", String(conversation.peer.id)), {
       state: { peer: conversation.peer },

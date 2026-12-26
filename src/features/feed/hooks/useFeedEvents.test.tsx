@@ -167,6 +167,31 @@ describe('useFeedEvents', () => {
   });
 
   describe('refreshing the feed when events arrive', () => {
+    it('does not run a recovery fetch for the initial connection', () => {
+      const { invalidate } = renderEvents();
+
+      act(() => lastSource().emit('open'));
+
+      expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('synchronizes through REST when the SSE connection reconnects', () => {
+      const { invalidate } = renderEvents();
+      const source = lastSource();
+
+      act(() => source.emit('open'));
+      invalidate.mockClear();
+
+      act(() => {
+        source.readyState = FakeEventSource.CONNECTING;
+        source.emit('error');
+      });
+      act(() => source.emit('open'));
+
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed', 1] });
+    });
+
     it.each(ALL_EVENT_TYPES)('%s refreshes the feed cache', (type) => {
       const { invalidate } = renderEvents();
 

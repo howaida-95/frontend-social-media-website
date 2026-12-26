@@ -66,6 +66,9 @@ export function useFeedEvents() {
     // Initialize variables
     // 1. debounceTimer: Stores the timeout ID so that the previous timeout can be cancelled.
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+    // The first open is not a recovery; it follows the initial REST feed request.
+    // An error followed by a successful open means missed SSE updates need REST synchronization.
+    let needsRecovery = false;
    // Tracks whether the effect has been cleaned up.
     let disposed = false;
     /*
@@ -88,6 +91,12 @@ export function useFeedEvents() {
       if (disposed) return;
 
       setConnectionStatus('connected');
+      if (needsRecovery) {
+        needsRecovery = false;
+        void queryClient.invalidateQueries({
+          queryKey: feedKey,
+        });
+      }
 
       if (import.meta.env.DEV) {
         console.debug('[Feed SSE] Connected');
@@ -97,6 +106,9 @@ export function useFeedEvents() {
     // 2. This function runs when the SSE connection encounters an error.
     const handleError = () => {
       if (disposed) return;
+      if (source.readyState !== EventSource.CLOSED) {
+        needsRecovery = true;
+      }
       /*
         EventSource has three possible states:
         - CONNECTING (0): The connection is being established or re-established.

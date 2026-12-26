@@ -19,6 +19,21 @@ export const conversationQueryKey = (
   peerId: number | null,
 ) => ["messages", "thread", userId, peerId] as const;
 
+/*
+return the following 
+{
+  data,
+  error,
+  isLoading,
+  isError,
+  isFetching,
+  isFetchingNextPage,
+  hasNextPage,
+  fetchNextPage,
+  isSuccess,
+  status,
+}
+*/
 export function useConversations(userId: number | null) {
   return useInfiniteQuery({
     queryKey: conversationsQueryKey(userId),
@@ -64,6 +79,7 @@ export function useSendMessage(userId: number | null, peerId: number) {
       messageService.sendMessage(peerId, payload),
     onSuccess: async (message) => {
       const threadKey = conversationQueryKey(userId, peerId);
+      // Update the query data for the conversation thread to include the new message
       queryClient.setQueryData<
         | {
             pages: Array<{
@@ -115,6 +131,29 @@ export function useMarkConversationRead(userId: number | null, peerId: number) {
   });
 }
 
+/*
+Combines paginated conversation results into one array.
+query.data = {
+  pages: [
+    {
+      data: [
+        { id: 1, peer: { username: "john" } },
+        { id: 2, peer: { username: "sarah" } }
+      ],
+      pagination: {nextCursor: null, hasMore: false}
+      success: true
+    },
+    {
+      data: [
+        { id: 3, peer: { username: "mike" } },
+        { id: 4, peer: { username: "anna" } }
+      ],
+      pagination: {nextCursor: null, hasMore: false}
+      success: true
+    }
+  ]
+};
+*/
 export function flattenConversationPages(
   pages: Array<{ data: Conversation[] }> | undefined,
 ): Conversation[] {
